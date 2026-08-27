@@ -1,14 +1,19 @@
+import os
 import aiosqlite
 import logging
 from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
-DB_PATH = "bot_database.db"
+DB_PATH = os.getenv("DB_PATH", "bot_database.db")
 
 
 async def init_db():
     """Инициализация базы данных и создание необходимых таблиц."""
+    db_dir = os.path.dirname(DB_PATH)
+    if db_dir and not os.path.exists(db_dir):
+        os.makedirs(db_dir, exist_ok=True)
+
     async with aiosqlite.connect(DB_PATH) as db:
         await db.execute("""
             CREATE TABLE IF NOT EXISTS tasks (
@@ -27,7 +32,7 @@ async def init_db():
             CREATE INDEX IF NOT EXISTS idx_reminders ON tasks(remind_at, is_completed)
         """)
         await db.commit()
-    logger.info("База данных успешно инициализирована.")
+    logger.info(f"База данных успешно инициализирована по пути: {DB_PATH}")
 
 
 async def add_task(user_id: int, task_text: str, remind_at: str) -> int:
